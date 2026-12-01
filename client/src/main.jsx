@@ -6,6 +6,7 @@ import './styles.css';
 import './polish.css';
 import './features.css';
 import './chat.css';
+import './journal.css';
 
 createRoot(document.getElementById('root')).render(
   <React.StrictMode>

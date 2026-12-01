@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../lib/api.js';
+import ImageField from './ImageField.jsx';
 
 // Generic list + form editor for one resource. `fields` describes the form inputs.
 export default function Manager({ resource, label, fields, blank, titleKey = 'title' }) {
@@ -35,7 +36,9 @@ export default function Manager({ resource, label, fields, blank, titleKey = 'ti
         {fields.map((f) => (
           <label key={f.name} className={f.type === 'checkbox' ? 'check' : ''}>
             {f.label}
-            {f.type === 'textarea' ? (
+            {f.type === 'image' ? (
+              <ImageField value={editing[f.name]} onChange={(v) => upd(f.name, v)} />
+            ) : f.type === 'textarea' ? (
               <textarea rows={f.rows || 8} value={editing[f.name] ?? ''} onChange={(e) => upd(f.name, e.target.value)} />
             ) : f.type === 'checkbox' ? (
               <input type="checkbox" checked={!!editing[f.name]} onChange={(e) => upd(f.name, e.target.checked)} />

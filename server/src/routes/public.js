@@ -9,7 +9,7 @@ const router = Router();
 router.get('/posts', (_req, res) => {
   res.json(
     db
-      .prepare('SELECT id, title, slug, excerpt, created_at FROM posts WHERE published = 1 ORDER BY created_at DESC')
+      .prepare(`SELECT id, title, slug, excerpt, category, cover_image, created_at, (LENGTH(TRIM(body)) - LENGTH(REPLACE(TRIM(body), CHAR(32), '')) + 1) AS words FROM posts WHERE published = 1 ORDER BY created_at DESC`)
       .all()
   );
 });
@@ -30,7 +30,7 @@ const publicProject = (p) => {
       is_demo: p.is_demo, anonymous: 1, private_view: 1, featured: p.featured, sort_order: p.sort_order,
     };
   }
-  return p.anonymous ? { ...p, title: p.label || 'Client project', slug: `case-${p.id}`, url: '' } : p;
+  return p.anonymous ? { ...p, title: p.label || 'Client project', slug: `case-${p.id}`, url: '', image: '' } : p;
 };
 
 router.get('/projects', (_req, res) => {

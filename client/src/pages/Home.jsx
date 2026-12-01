@@ -4,6 +4,7 @@ import { api } from '../lib/api.js';
 import WorkList from '../components/WorkList.jsx';
 import Browser from '../components/Browser.jsx';
 import Reveal from '../components/Reveal.jsx';
+import PostCard from '../components/PostCard.jsx';
 
 const STEPS = [
   ['Discover', 'We learn your goals, audience and constraints, then agree on scope and a plan.'],
@@ -16,10 +17,12 @@ const STACK = ['React', 'Vite', 'Node.js', 'Express', 'SQLite', 'Vercel'];
 export default function Home() {
   const [projects, setProjects] = useState(null);
   const [services, setServices] = useState(null);
+  const [posts, setPosts] = useState(null);
 
   useEffect(() => {
-    api.get('/projects').then((d) => setProjects(Array.isArray(d) ? d : [])).catch(() => setProjects([]));
-    api.get('/services').then((d) => setServices(Array.isArray(d) ? d : [])).catch(() => setServices([]));
+    api.get('/projects').then(setProjects).catch(() => setProjects([]));
+    api.get('/services').then(setServices).catch(() => setServices([]));
+    api.get('/posts').then(setPosts).catch(() => setPosts([]));
   }, []);
 
   return (
@@ -100,6 +103,18 @@ export default function Home() {
           ))}
         </ol>
       </section>
+
+      {posts?.length > 0 && (
+        <section className="wrap section" id="journal">
+          <Reveal className="head">
+            <h2>From the journal</h2>
+            <Link to="/journal">All posts</Link>
+          </Reveal>
+          <div className="post-grid">
+            {posts.slice(0, 3).map((p, i) => <Reveal key={p.id} delay={i * 80}><PostCard post={p} /></Reveal>)}
+          </div>
+        </section>
+      )}
 
       <section className="wrap section">
         <Reveal as="blockquote" className="quote">

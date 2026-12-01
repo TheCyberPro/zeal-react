@@ -15,6 +15,7 @@ const PROJECT_FIELDS = [
   { name: 'summary', label: 'One-line summary', type: 'textarea', rows: 2 },
   { name: 'body', label: 'Details (blank line between paragraphs)', type: 'textarea', rows: 10 },
   { name: 'tags', label: 'Tags, separated by commas', placeholder: 'React, Node, SQLite' },
+  { name: 'image', label: 'Screenshot or cover image (hidden for private and anonymous projects)', type: 'image' },
   { name: 'year', label: 'Year (0 hides it)', type: 'number' },
   { name: 'url', label: 'Live link (optional)', placeholder: 'https://' },
   { name: 'sort_order', label: 'Sort order (lowest first)', type: 'number' },
@@ -29,6 +30,8 @@ const POST_FIELDS = [
   { name: 'title', label: 'Title', required: true },
   { name: 'slug', label: 'URL slug', placeholder: 'Leave blank to generate from the title' },
   { name: 'excerpt', label: 'Excerpt', type: 'textarea', rows: 3 },
+  { name: 'category', label: 'Category', placeholder: 'Guides, Process, Studio…' },
+  { name: 'cover_image', label: 'Cover image (optional)', type: 'image' },
   { name: 'body', label: 'Body (blank line between paragraphs)', type: 'textarea', rows: 14 },
   { name: 'published', label: 'Published', type: 'checkbox' },
 ];

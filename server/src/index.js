@@ -14,8 +14,8 @@ if (!process.env.JWT_SECRET || process.env.JWT_SECRET === 'change-me') {
 const { default: authRoutes } = await import('./routes/auth.js');
 const { default: publicRoutes } = await import('./routes/public.js');
 const { default: adminRoutes } = await import('./routes/admin.js');
-const { default: catalogueRoutes } = await import('./routes/catalogue.js');
 const { publicChat } = await import('./chat.js');
+const { UPLOAD_DIR } = await import('./uploads.js');
 
 const app = express();
 app.set('trust proxy', 1);
@@ -27,9 +27,12 @@ if (origins.length) app.use('/api', cors({ origin: origins }));
 app.use(express.json({ limit: '1mb' }));
 
 app.get('/api/health', (_req, res) => res.json({ ok: true }));
+app.use('/api/uploads', express.static(UPLOAD_DIR, {
+  maxAge: '30d', immutable: true,
+  setHeaders: (res) => res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin'), // lets the Vercel site show these images
+}));
 app.use('/api/auth', authRoutes);
 app.use('/api/admin', adminRoutes);
-app.use('/api/catalogue', catalogueRoutes);
 app.use('/api', publicRoutes);
 app.use('/api/chat', publicChat);
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found' }));
@@ -44,19 +47,9 @@ if (fs.existsSync(dist)) {
 
 app.use((err, _req, res, _next) => {
   console.error(err);
+  if (err.status === 413) return res.status(413).json({ error: 'That file is too large (5 MB maximum).' });
   res.status(500).json({ error: 'Something went wrong on the server' });
 });
 
 const port = process.env.PORT || 4000;
-
-// Serve the built client from the same server (single-host deploy)
-const __path = (await import('node:path')).default;
-const __url = await import('node:url');
-const __dist = __path.resolve(__path.dirname(__url.fileURLToPath(import.meta.url)), '../../client/dist');
-if ((await import('node:fs')).default.existsSync(__dist)) {
-  const __express = (await import('express')).default;
-  app.use(__express.static(__dist));
-  app.get(/^\/(?!api\/).*/, (req, res) => res.sendFile(__path.join(__dist, 'index.html')));
-}
-
 app.listen(port, () => console.log(`API listening on :${port}`));

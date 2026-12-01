@@ -112,6 +112,17 @@ CREATE TABLE IF NOT EXISTS chat_messages (
 CREATE INDEX IF NOT EXISTS ix_chat_messages ON chat_messages(thread_id, id);
 `);
 
+// Migrate older databases: post categories and cover images, project images.
+{
+  const add = (table, name, def) => {
+    const have = db.prepare(`PRAGMA table_info(${table})`).all().map((c) => c.name);
+    if (!have.includes(name)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${name} ${def}`);
+  };
+  add('posts', 'category', "TEXT NOT NULL DEFAULT ''");
+  add('posts', 'cover_image', "TEXT NOT NULL DEFAULT ''");
+  add('projects', 'image', "TEXT NOT NULL DEFAULT ''");
+}
+
 // Seed the first admin from env if there are no users yet.
 if (!db.prepare('SELECT 1 FROM users LIMIT 1').get()) {
   const email = process.env.ADMIN_EMAIL;

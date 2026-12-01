@@ -1,9 +1,10 @@
-import { Router } from 'express';
+import express, { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import db from '../db.js';
 import { requireAuth } from '../middleware/auth.js';
 import { getAvailability, saveAvailability } from '../slots.js';
 import { adminChat } from '../chat.js';
+import { saveImage } from '../uploads.js';
 
 const router = Router();
 router.use(requireAuth);
@@ -71,7 +72,7 @@ function crud(table, fields, { order = 'id DESC', prepare } = {}) {
 
 router.use(
   '/posts',
-  crud('posts', ['title', 'slug', 'excerpt', 'body', 'published'], {
+  crud('posts', ['title', 'slug', 'excerpt', 'body', 'published', 'category', 'cover_image'], {
     prepare(data, creating) {
       if (data.slug !== undefined || creating) data.slug = slugify(data.slug || data.title || '');
     },
@@ -79,7 +80,7 @@ router.use(
 );
 router.use(
   '/projects',
-  crud('projects', ['title', 'slug', 'summary', 'body', 'tags', 'year', 'url', 'featured', 'published', 'sort_order', 'is_demo', 'anonymous', 'label', 'private_view'], {
+  crud('projects', ['title', 'slug', 'summary', 'body', 'tags', 'year', 'url', 'featured', 'published', 'sort_order', 'is_demo', 'anonymous', 'label', 'private_view', 'image'], {
     order: 'sort_order, id DESC',
     prepare(data, creating) {
       if (data.slug !== undefined || creating) data.slug = slugify(data.slug || data.title || '');
@@ -137,6 +138,13 @@ router.get('/analytics', (_req, res) => {
     days: db.prepare('SELECT day, SUM(count) AS n FROM page_views WHERE day >= ? GROUP BY day').all(since),
     top: db.prepare('SELECT path, SUM(count) AS n FROM page_views WHERE day >= ? GROUP BY path ORDER BY n DESC LIMIT 8').all(since),
   });
+});
+
+// Raw image upload: the browser sends the file itself as the request body.
+router.post('/upload', express.raw({ type: ['image/png', 'image/jpeg', 'image/webp', 'image/gif'], limit: '5mb' }), (req, res) => {
+  const url = saveImage(req.body);
+  if (!url) return res.status(400).json({ error: 'Choose a PNG, JPEG, WebP or GIF image up to 5 MB.' });
+  res.status(201).json({ url });
 });
 
 router.use('/chat', adminChat);
