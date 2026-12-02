@@ -15,7 +15,8 @@ const { default: authRoutes } = await import('./routes/auth.js');
 const { default: publicRoutes } = await import('./routes/public.js');
 const { default: adminRoutes } = await import('./routes/admin.js');
 const { publicChat } = await import('./chat.js');
-const { UPLOAD_DIR } = await import('./uploads.js');
+const { getUpload } = await import('./uploads.js');
+const { usingTurso } = await import('./db.js');
 
 const app = express();
 app.set('trust proxy', 1);
@@ -27,10 +28,23 @@ if (origins.length) app.use('/api', cors({ origin: origins }));
 app.use(express.json({ limit: '1mb' }));
 
 app.get('/api/health', (_req, res) => res.json({ ok: true }));
-app.use('/api/uploads', express.static(UPLOAD_DIR, {
-  maxAge: '30d', immutable: true,
-  setHeaders: (res) => res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin'), // lets the Vercel site show these images
-}));
+
+// Uploaded images are served straight from the database.
+app.get('/api/uploads/:name', async (req, res, next) => {
+  try {
+    if (!/^[a-f0-9]{24}\.(png|jpg|gif|webp)$/.test(req.params.name)) return res.status(404).end();
+    const file = await getUpload(req.params.name);
+    if (!file) return res.status(404).end();
+    res.set({
+      'Content-Type': file.mime,
+      'Cache-Control': 'public, max-age=2592000, immutable',
+      'Cross-Origin-Resource-Policy': 'cross-origin', // lets the Vercel site show these images
+      'X-Content-Type-Options': 'nosniff',
+    });
+    res.send(file.data);
+  } catch (e) { next(e); }
+});
+
 app.use('/api/auth', authRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api', publicRoutes);
@@ -52,4 +66,4 @@ app.use((err, _req, res, _next) => {
 });
 
 const port = process.env.PORT || 4000;
-app.listen(port, () => console.log(`API listening on :${port}`));
+app.listen(port, () => console.log(`API listening on :${port} (database: ${usingTurso ? 'Turso' : 'local file'})`));

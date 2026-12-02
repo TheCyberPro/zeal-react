@@ -1,10 +1,8 @@
-// Image uploads for posts and projects. Files live next to the database, so a persistent disk keeps them.
-import fs from 'node:fs';
-import path from 'node:path';
+// Image uploads are stored inside the database, so they survive on hosts with no disk.
 import crypto from 'node:crypto';
+import { db } from './db.js';
 
-export const UPLOAD_DIR = path.join(path.dirname(path.resolve(process.env.DB_PATH || './data/zeal.db')), 'uploads');
-fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+const MIME = { '.png': 'image/png', '.jpg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp' };
 
 // Trust the file's own bytes, not the filename or header the browser sent. SVG is refused on purpose.
 export function detectImage(b) {
@@ -16,10 +14,15 @@ export function detectImage(b) {
   return null;
 }
 
-export function saveImage(buf) {
+export async function saveImage(buf) {
   const ext = detectImage(buf);
   if (!ext) return null;
   const name = crypto.randomBytes(12).toString('hex') + ext;
-  fs.writeFileSync(path.join(UPLOAD_DIR, name), buf);
+  await db.run('INSERT INTO uploads (name, mime, data) VALUES (?, ?, ?)', [name, MIME[ext], new Uint8Array(buf)]);
   return `/api/uploads/${name}`;
+}
+
+export async function getUpload(name) {
+  const row = await db.get('SELECT mime, data FROM uploads WHERE name = ?', [name]);
+  return row ? { mime: row.mime, data: Buffer.from(row.data) } : null;
 }

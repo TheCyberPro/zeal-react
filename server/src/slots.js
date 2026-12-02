@@ -3,8 +3,8 @@ const DEFAULTS = { tz: 'UTC', days: [1, 2, 3, 4, 5], start: 9, end: 17, slot: 30
 
 const validTz = (tz) => { try { new Intl.DateTimeFormat('en-US', { timeZone: tz }); return true; } catch { return false; } };
 
-export function getAvailability(db) {
-  const row = db.prepare("SELECT value FROM settings WHERE key = 'availability'").get();
+export async function getAvailability(db) {
+  const row = await db.get("SELECT value FROM settings WHERE key = 'availability'");
   let saved = {};
   try { saved = row ? JSON.parse(row.value) : {}; } catch { /* use defaults */ }
   const cfg = { ...DEFAULTS, ...saved };
@@ -12,7 +12,7 @@ export function getAvailability(db) {
   return cfg;
 }
 
-export function saveAvailability(db, input) {
+export async function saveAvailability(db, input) {
   const int = (v, lo, hi, name) => {
     const n = Number(v);
     if (!Number.isInteger(n) || n < lo || n > hi) throw new Error(`${name} must be a whole number from ${lo} to ${hi}`);
@@ -27,7 +27,7 @@ export function saveAvailability(db, input) {
   if (end <= start) throw new Error('End hour must be after the start hour');
   const slot = int(input.slot, 15, 180, 'Slot length');
   const cfg = { tz, days, start, end, slot, notice: int(input.notice, 0, 168, 'Notice'), horizon: int(input.horizon, 1, 60, 'Days ahead') };
-  db.prepare("INSERT INTO settings (key, value) VALUES ('availability', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(JSON.stringify(cfg));
+  await db.run("INSERT INTO settings (key, value) VALUES ('availability', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", [JSON.stringify(cfg)]);
   return cfg;
 }
 

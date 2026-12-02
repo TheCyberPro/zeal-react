@@ -1,6 +1,6 @@
 // Adds starter journal posts. Safe to run twice: posts that already exist (same slug) are skipped.
 // Run from the server folder:  node --env-file=.env scripts/add-posts.js
-import db from '../src/db.js';
+import { db } from '../src/db.js';
 
 const posts = [
   {
@@ -97,12 +97,13 @@ If that sounds useful, pick a time on the booking page and we will take you thro
   },
 ];
 
-const add = db.prepare(
-  "INSERT OR IGNORE INTO posts (title, slug, excerpt, body, published, created_at) VALUES (?, ?, ?, ?, 1, datetime('now', ?))"
-);
 let added = 0;
-posts.forEach((p, i) => {
-  added += add.run(p.title, p.slug, p.excerpt, p.body, `-${(posts.length - i) * 2} days`).changes;
-});
+for (const [i, p] of posts.entries()) {
+  const r = await db.run(
+    "INSERT OR IGNORE INTO posts (title, slug, excerpt, body, published, created_at) VALUES (?, ?, ?, ?, 1, datetime('now', ?))",
+    [p.title, p.slug, p.excerpt, p.body, `-${(posts.length - i) * 2} days`]
+  );
+  added += r.changes;
+}
 console.log(`Added ${added} new post(s). Skipped ${posts.length - added} that already existed.`);
-console.log(`The Journal now has ${db.prepare('SELECT COUNT(*) AS n FROM posts WHERE published = 1').get().n} published post(s).`);
+console.log(`The Journal now has ${(await db.get('SELECT COUNT(*) AS n FROM posts WHERE published = 1')).n} published post(s).`);

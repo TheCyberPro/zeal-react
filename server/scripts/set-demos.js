@@ -1,6 +1,6 @@
 // Replaces the placeholder projects with your real concept builds.
 // Run from the server folder:  node --env-file=.env scripts/set-demos.js
-import db from '../src/db.js';
+import { db } from '../src/db.js';
 
 const slugify = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
@@ -31,9 +31,11 @@ const items = [
   },
 ];
 
-db.prepare('DELETE FROM projects').run();
-const add = db.prepare(
-  'INSERT INTO projects (title, slug, summary, body, tags, year, url, featured, published, sort_order, is_demo, label, private_view) VALUES (?, ?, ?, ?, ?, 2026, ?, 0, 1, ?, 1, ?, ?)'
-);
-items.forEach((p, i) => add.run(p.title, slugify(p.title), p.summary, p.body, p.tags, p.url, i, p.label, p.priv));
+await db.run('DELETE FROM projects');
+for (const [i, p] of items.entries()) {
+  await db.run(
+    'INSERT INTO projects (title, slug, summary, body, tags, year, url, featured, published, sort_order, is_demo, label, private_view) VALUES (?, ?, ?, ?, ?, 2026, ?, 0, 1, ?, 1, ?, ?)',
+    [p.title, slugify(p.title), p.summary, p.body, p.tags, p.url, i, p.label, p.priv]
+  );
+}
 console.log(`Saved ${items.length} projects.`);
